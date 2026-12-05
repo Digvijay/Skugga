@@ -1,5 +1,4 @@
 #nullable enable
-using System;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -313,6 +312,11 @@ namespace Skugga.Generator
                     var expressionStr = member.Expression.ToString();
                     if (expressionStr == "Mock" || expressionStr.EndsWith(".Mock"))
                     {
+                        var invokedSymbol = context.SemanticModel.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
+                        if (invokedSymbol?.ContainingNamespace?.ToDisplayString().StartsWith("NimbleMock") == true)
+                        {
+                            return null; // Skip NimbleMock.Mock.Of<>
+                        }
                         if (member.Name is GenericNameSyntax genericName)
                         {
                             var typeArg = genericName.TypeArgumentList.Arguments.FirstOrDefault();
@@ -331,9 +335,10 @@ namespace Skugga.Generator
                 {
                     var mockType = context.SemanticModel.GetTypeInfo(member.Expression).Type;
                     if ((mockType != null && mockType.ToDisplayString().StartsWith("Moq.Mock<"))
-                        || (mockType?.BaseType != null && mockType.BaseType.ToDisplayString().StartsWith("PCLMock.MockBase<")))
+                        || (mockType?.BaseType != null && mockType.BaseType.ToDisplayString().StartsWith("PCLMock.MockBase<"))
+                        || (mockType != null && mockType.ToDisplayString().StartsWith("NimbleMock")))
                     {
-                        return null; // Skip Moq's Mock<T> and PCLMock's MockBase<T> to avoid conflicts with their own analyzers
+                        return null; // Skip Moq's Mock<T>, PCLMock's MockBase<T>, and NimbleMock to avoid conflicts with their own analyzers
                     }
                     if (invocation.ArgumentList.Arguments.Count > 0)
                     {

@@ -1,12 +1,10 @@
 <Project>
-
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Left enabled so a project can still pin a package it genuinely needs to
          differ on, but every such case must carry a comment explaining why. -->
     <CentralPackageVersionOverrideEnabled>true</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
-
   <!--
     Before this file, 28 projects declared 95 PackageReference versions by hand and
     eight packages had drifted apart - Microsoft.NET.Test.Sdk alone was pinned at five
@@ -15,7 +13,6 @@
     a package that PR #40 had already bumped in the other copy of the same reference,
     and four separate pull requests were needed to move System.Collections.Immutable.
   -->
-
   <ItemGroup>
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="coverlet.collector" Version="10.1.0" />
@@ -37,6 +34,7 @@
     <PackageVersion Include="Microsoft.OpenApi" Version="1.6.31" />
     <PackageVersion Include="Microsoft.OpenApi.Readers" Version="1.6.31" />
     <PackageVersion Include="Moq" Version="4.21.0" />
+    <PackageVersion Include="NimbleMock" Version="1.0.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="PCLMock" Version="5.1.3" />
     <!-- Held on 2.x: Microsoft.OpenApi.Readers 1.6.x binds to the SharpYaml 2 API, and
@@ -54,7 +52,6 @@
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
   </ItemGroup>
-
   <!--
     Microsoft.AspNetCore.Mvc.Testing ships out of the ASP.NET Core shared framework, so
     its major version has to track the consuming project's target framework. This is the
@@ -66,5 +63,4 @@
   <ItemGroup Condition="'$(TargetFramework)' != 'net8.0'">
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.1" />
   </ItemGroup>
-
 </Project>
