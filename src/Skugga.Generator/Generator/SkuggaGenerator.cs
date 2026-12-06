@@ -293,14 +293,9 @@ namespace Skugga.Generator
                                 else if (invocation.ArgumentList.Arguments.Count == 1)
                                 {
                                     var argType = context.SemanticModel.GetTypeInfo(invocation.ArgumentList.Arguments[0].Expression).Type;
-                                    if (argType != null && argType.Name == "DefaultValue")
-                                    {
-                                        info.Overload = CreateOverload.DefaultValue;
-                                    }
-                                    else
-                                    {
-                                        info.Overload = CreateOverload.Behavior;
-                                    }
+                                    info.Overload = argType != null && argType.Name == "DefaultValue"
+                                        ? CreateOverload.DefaultValue
+                                        : CreateOverload.Behavior;
                                 }
                                 else
                                 {
@@ -329,38 +324,35 @@ namespace Skugga.Generator
                 }
             }
             else if ((methodName == "Setup" || methodName == "Verify" || methodName == "SetupSet" || methodName == "VerifySet")
-                && containingTypeName == "MockExtensions")
+                && containingTypeName == "MockExtensions" && invocation.ArgumentList.Arguments.Count > 0)
             {
-                if (invocation.ArgumentList.Arguments.Count > 0)
+                var mockType = context.SemanticModel.GetTypeInfo(member.Expression).Type;
+                var lambdaArg = invocation.ArgumentList.Arguments[0].Expression;
+                var targetType = methodName == "Setup" ? TargetType.Setup :
+                                    methodName == "SetupSet" ? TargetType.SetupSet :
+                                    methodName == "VerifySet" ? TargetType.VerifySet :
+                                    TargetType.Verify;
+                var parsed = ParseLambdaExpression(context, lambdaArg);
+                if (parsed.HasValue && parsed.Value.methodName != null)
                 {
-                    var mockType = context.SemanticModel.GetTypeInfo(member.Expression).Type;
-                    var lambdaArg = invocation.ArgumentList.Arguments[0].Expression;
-                    var targetType = methodName == "Setup" ? TargetType.Setup :
-                                     methodName == "SetupSet" ? TargetType.SetupSet :
-                                     methodName == "VerifySet" ? TargetType.VerifySet :
-                                     TargetType.Verify;
-                    var parsed = ParseLambdaExpression(context, lambdaArg);
-                    if (parsed.HasValue && parsed.Value.methodName != null)
+                    if (methodName == "VerifySet" && parsed.Value.methodName.StartsWith("get_"))
                     {
-                        if (methodName == "VerifySet" && parsed.Value.methodName.StartsWith("get_"))
-                        {
-                            return null; // Skip old VerifySet version
-                        }
-
-                        bool isFunc = false;
-                        if (invokedSymbol!.IsGenericMethod && invokedSymbol.TypeArguments.Length == 2)
-                        {
-                            isFunc = true;
-                        }
-                        else if (parsed.Value.isProperty && targetType != TargetType.SetupSet && targetType != TargetType.VerifySet)
-                        {
-                            isFunc = true;
-                        }
-
-                        return new TargetInfo(mockType as INamedTypeSymbol, member.Name.Identifier.GetLocation(),
-                            targetType, lambdaArg, invocation, parsed.Value.methodName,
-                            parsed.Value.arguments, parsed.Value.isProperty, isFunc, parsed.Value.isRecursive);
+                        return null; // Skip old VerifySet version
                     }
+
+                    bool isFunc = false;
+                    if (invokedSymbol!.IsGenericMethod && invokedSymbol.TypeArguments.Length == 2)
+                    {
+                        isFunc = true;
+                    }
+                    else if (parsed.Value.isProperty && targetType != TargetType.SetupSet && targetType != TargetType.VerifySet)
+                    {
+                        isFunc = true;
+                    }
+
+                    return new TargetInfo(mockType as INamedTypeSymbol, member.Name.Identifier.GetLocation(),
+                        targetType, lambdaArg, invocation, parsed.Value.methodName,
+                        parsed.Value.arguments, parsed.Value.isProperty, isFunc, parsed.Value.isRecursive);
                 }
             }
 
